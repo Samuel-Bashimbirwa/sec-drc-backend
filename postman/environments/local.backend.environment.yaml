@@ -1,0 +1,17 @@
+name: local.backend
+values:
+  - key: baseUrl
+    value: 'http://localhost:3000'
+    enabled: true
+  - key: email
+    value: ''
+    enabled: true
+  - key: password
+    value: ''
+    enabled: true
+  - key: token
+    value: ''
+    enabled: true
+  - key: auth
+    value: ''
+    enabled: true

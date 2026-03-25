@@ -12,6 +12,10 @@ export declare class User {
     email: string;
     password_hash: string;
     role: UserRole;
+    first_name: string;
+    last_name: string;
+    address_reference: string;
+    birth_date: Date;
     status: UserStatus;
     created_at: Date;
 }

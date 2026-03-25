@@ -1,0 +1,19 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/alerts/{{alertId}}'
+order: 4300
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+        pm.response.to.have.status(200);
+      });
+
+      let json = pm.response.json();
+      pm.test('Response has matching id', function () {
+        pm.expect(json.id).to.eql(pm.environment.get('alertId'));
+      });

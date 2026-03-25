@@ -1,0 +1,33 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/auth/me'
+order: 3000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+        if (pm.response.code === 401) {
+          throw new Error('Unauthorized (401). Ensure Authorization header is set to: Bearer {{token}} and token is valid. Run login/register first to populate token.');
+        }
+        pm.response.to.have.status(200);
+      });
+
+      let json;
+      try {
+        json = pm.response.json();
+      } catch (e) {
+        pm.test('Response is valid JSON', function () {
+          throw new Error('Expected JSON response body');
+        });
+      }
+
+      pm.test('Response has id and email', function () {
+        pm.expect(json).to.have.property('id');
+        pm.expect(json).to.have.property('email');
+      });

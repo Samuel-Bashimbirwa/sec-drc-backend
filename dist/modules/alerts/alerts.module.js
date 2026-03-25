@@ -14,6 +14,7 @@ const alert_event_entity_1 = require("../../database/entities/alert-event.entity
 const alert_acknowledgement_entity_1 = require("../../database/entities/alert-acknowledgement.entity");
 const alerts_service_1 = require("./alerts.service");
 const alerts_controller_1 = require("./alerts.controller");
+const roles_guard_1 = require("../../common/guards/roles.guard");
 let AlertsModule = class AlertsModule {
 };
 exports.AlertsModule = AlertsModule;
@@ -22,7 +23,7 @@ exports.AlertsModule = AlertsModule = __decorate([
         imports: [
             typeorm_1.TypeOrmModule.forFeature([alert_entity_1.Alert, alert_event_entity_1.AlertEvent, alert_acknowledgement_entity_1.AlertAcknowledgement]),
         ],
-        providers: [alerts_service_1.AlertsService],
+        providers: [alerts_service_1.AlertsService, roles_guard_1.RolesGuard],
         controllers: [alerts_controller_1.AlertsController],
         exports: [alerts_service_1.AlertsService],
     })

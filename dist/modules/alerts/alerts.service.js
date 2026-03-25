@@ -36,19 +36,36 @@ let AlertsService = class AlertsService {
         });
     }
     async publishEvent(eventType, payload) {
-        await this.redis.publish('alerts_channel', JSON.stringify({ eventType, payload }));
+        try {
+            await this.redis.publish('alerts_channel', JSON.stringify({ eventType, payload }));
+        }
+        catch (e) {
+            console.error('[Redis] Erreur de publication d\'événement:', e.message);
+        }
     }
     async checkRateLimit(userId) {
-        const key = `rate_limit:alerts:${userId}`;
-        const current = await this.redis.llen(key);
-        if (current >= 5) {
-            throw new common_1.BadRequestException('Rate limit exceeded: max 5 alerts per 10 minutes');
+        try {
+            const key = `rate_limit:alerts:${userId}`;
+            const current = await this.redis.llen(key);
+            if (current >= 5) {
+                throw new common_1.BadRequestException('Rate limit exceeded: max 5 alerts per 10 minutes');
+            }
+        }
+        catch (e) {
+            if (e instanceof common_1.BadRequestException)
+                throw e;
+            console.warn('[Redis] Rate limit indisponible, on continue:', e.message);
         }
     }
     async recordRateLimit(userId) {
-        const key = `rate_limit:alerts:${userId}`;
-        await this.redis.lpush(key, Date.now().toString());
-        await this.redis.expire(key, 600);
+        try {
+            const key = `rate_limit:alerts:${userId}`;
+            await this.redis.lpush(key, Date.now().toString());
+            await this.redis.expire(key, 600);
+        }
+        catch (e) {
+            console.warn('[Redis] Impossible d\'enregistrer le rate limit:', e.message);
+        }
     }
     async create(createData, userId) {
         await this.checkRateLimit(userId);
@@ -105,7 +122,19 @@ let AlertsService = class AlertsService {
         return saved;
     }
     async findAll() {
-        return this.alertRepository.find({ where: { status: alert_entity_1.AlertStatus.ACTIVE } });
+        return this.alertRepository.find({
+            where: { status: alert_entity_1.AlertStatus.ACTIVE },
+            relations: ['creator'],
+        });
+    }
+    async findUrgentNear(lng, lat, radius) {
+        return this.alertRepository
+            .createQueryBuilder('alert')
+            .where('alert.status = :status', { status: alert_entity_1.AlertStatus.ACTIVE })
+            .andWhere('alert.type = :type', { type: alert_entity_1.AlertType.URGENT })
+            .andWhere(`ST_DWithin(alert.location::geography, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius)`)
+            .setParameters({ lng, lat, radius })
+            .getMany();
     }
     async findNear(lng, lat, radius) {
         return this.alertRepository
@@ -113,15 +142,31 @@ let AlertsService = class AlertsService {
             .where('alert.status = :status', { status: alert_entity_1.AlertStatus.ACTIVE })
             .andWhere(`ST_DWithin(alert.location::geography, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius)`)
             .setParameters({ lng, lat, radius })
+            .leftJoinAndSelect('alert.creator', 'creator')
             .getMany();
     }
     async findOne(id) {
-        return this.alertRepository.findOne({ where: { id } });
+        return this.alertRepository.findOne({ where: { id }, relations: ['creator'] });
+    }
+    async getReporterInfo(id) {
+        const alert = await this.alertRepository
+            .createQueryBuilder('alert')
+            .leftJoinAndSelect('alert.creator', 'creator')
+            .where('alert.id = :id', { id })
+            .getOne();
+        if (!alert)
+            throw new common_1.NotFoundException('Alerte introuvable');
+        const { password_hash, ...safeReporter } = alert.creator;
+        const coords = alert.location.coordinates;
+        return {
+            reporter: safeReporter,
+            coordinates: coords,
+        };
     }
     async updateStatus(id, status) {
         const alert = await this.findOne(id);
         if (!alert)
-            throw new common_1.BadRequestException('Alert not found');
+            throw new common_1.NotFoundException('Alerte introuvable');
         alert.status = status;
         const updated = await this.alertRepository.save(alert);
         let eventType = alert_event_entity_1.AlertEventType.UPDATED;
@@ -136,13 +181,22 @@ let AlertsService = class AlertsService {
         this.publishEvent(eventType, updated);
         return updated;
     }
+    async remove(id) {
+        const alert = await this.findOne(id);
+        if (!alert)
+            throw new common_1.NotFoundException('Alerte introuvable');
+        await this.alertEventRepository.delete({ alert_id: id });
+        await this.alertRepository.remove(alert);
+        this.publishEvent('alert_deleted', { id });
+        return { message: `Alerte ${id} supprimée avec succès` };
+    }
     async handleCronExpiration() {
         const now = new Date();
         const expiredAlerts = await this.alertRepository.find({
             where: {
                 status: alert_entity_1.AlertStatus.ACTIVE,
                 expires_at: (0, typeorm_2.LessThan)(now),
-            }
+            },
         });
         for (const alert of expiredAlerts) {
             alert.status = alert_entity_1.AlertStatus.EXPIRED;

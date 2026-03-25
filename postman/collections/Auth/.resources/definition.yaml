@@ -1,0 +1,8 @@
+$kind: collection
+name: Auth
+description: |-
+  Authentication endpoints for the local backend.
+variables:
+  - key: baseUrl
+    value: '{{baseUrl}}'
+    disabled: true

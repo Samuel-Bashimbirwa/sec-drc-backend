@@ -27,6 +27,10 @@ let User = class User {
     email;
     password_hash;
     role;
+    first_name;
+    last_name;
+    address_reference;
+    birth_date;
     status;
     created_at;
 };
@@ -47,6 +51,22 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'enum', enum: UserRole, default: UserRole.USER }),
     __metadata("design:type", String)
 ], User.prototype, "role", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], User.prototype, "first_name", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], User.prototype, "last_name", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], User.prototype, "address_reference", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'date', nullable: true }),
+    __metadata("design:type", Date)
+], User.prototype, "birth_date", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE }),
     __metadata("design:type", String)

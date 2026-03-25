@@ -8,7 +8,7 @@ export class DevicesService {
   constructor(
     @InjectRepository(UserDevice)
     private readonly deviceRepository: Repository<UserDevice>,
-  ) {}
+  ) { }
 
   async create(userId: string, createData: any): Promise<UserDevice> {
     const device = this.deviceRepository.create({

@@ -11,10 +11,12 @@ export declare class AuthService {
     login(user: any): Promise<{
         access_token: string;
         refresh_token: string;
+        user: any;
     }>;
     register(registerDto: any): Promise<{
         access_token: string;
         refresh_token: string;
+        user: any;
     }>;
     logout(userId: string): Promise<{
         message: string;

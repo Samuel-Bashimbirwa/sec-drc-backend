@@ -1,0 +1,39 @@
+$kind: http-request
+method: POST
+url: '{{baseUrl}}/api/v1/auth/login'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{email}}",
+      "password": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+        pm.response.to.have.status(200);
+      });
+
+      let json;
+      try {
+        json = pm.response.json();
+      } catch (e) {
+        pm.test('Response is valid JSON', function () {
+          throw new Error('Expected JSON response body');
+        });
+      }
+
+      pm.test('Response has access_token', function () {
+        pm.expect(json).to.have.property('access_token');
+        pm.expect(json.access_token).to.be.a('string').and.not.be.empty;
+      });
+
+      if (json && json.access_token) {
+        pm.environment.set('token', json.access_token);
+      }
